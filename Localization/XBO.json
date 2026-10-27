@@ -1,10 +1,10 @@
 {
 	"Mobile": {
-		"EditControllerMappings": ":ﯼﺯﺎﺑ ﻪﺘﺳﺩ ﯼﺎﻫ ﻝﺎﺼﺗﺍ",
-		"ControllerDeviceTitle": ":ﯼﺯﺎﺑ ﻪﺘﺳﺩ",
-		"EditControllerProfile": ":ﯼﺯﺎﺑ ﻪﺘﺳﺩ ﺭﺍﺰﻓﺍ ﺖﺨﺳ",
+		"EditControllerMappings": "ﯼﺯﺎﺑ ﻪﺘﺳﺩ ﯼﺎﻫ ﻝﺎﺼﺗﺍ:",
+		"ControllerDeviceTitle": "ﯼﺯﺎﺑ ﻪﺘﺳﺩ:",
+		"EditControllerProfile": "ﯼﺯﺎﺑ ﻪﺘﺳﺩ ﺭﺍﺰﻓﺍ ﺖﺨﺳ:",
 		"Controller": "ﯼﺯﺎﺑ ﻪﺘﺳﺩ",
-		"ControllerShowControlsBannerTitle": ":ﻝﺮﺘﻨﮐ ﯼﺎﻤﻨﻫﺍﺭ",
+		"ControllerShowControlsBannerTitle": "ﻝﺮﺘﻨﮐ ﯼﺎﻤﻨﻫﺍﺭ:",
 		"ControllerDisconnected": "ﺍﺭ ﯼﺯﺎﺑ ﻪﺘﺳﺩ ،ﻪﻣﺍﺩﺍ ﯼﺍﺮﺑ ﺎﻔﻄﻟ\n……ﺪﯿﻨﮐ ﻞﺻﻭ ﻩﺭﺎﺑﻭﺩ"
 	},
 	"GameUI": {
