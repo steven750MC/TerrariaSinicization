@@ -5,19 +5,28 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read                  # 构建只需读取，最小权限
+
+concurrency:
+  group: build-and-localize
+  cancel-in-progress: false       # 构建不要被新的运行取消（避免丢制品）
+
 jobs:
   build:
     runs-on: windows-latest
-    
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@v6
-    
+      with:
+        lfs: true                 # 显式拉取 LFS 文件真实内容
+
     - name: Setup .NET
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: '8.0.x'
-    
+
     - name: Build XnaFontRebuilder
       run: |
         cd font_work\XnaFontRebuilder
@@ -66,28 +75,7 @@ jobs:
         Get-ChildItem -Path font_work -Recurse -Filter "*.txt" -ErrorAction SilentlyContinue |
           Where-Object { $_.FullName -notmatch '\\FontInfo\\' } |
           ForEach-Object { Write-Host ("  {0} ({1:N0} bytes)" -f $_.FullName, $_.Length) }
-    - name: Stage generated fonts
-      shell: pwsh
-      run: |
-        $src = Join-Path $env:GITHUB_WORKSPACE "font_work"
-        $dst = Join-Path $env:GITHUB_WORKSPACE "generated_fonts"
-        New-Item -ItemType Directory -Force -Path $dst | Out-Null
-        Get-ChildItem -Path $src -Recurse -Include *.png,*.txt -File |
-          Where-Object { $_.FullName -notmatch '\\FontInfo\\' } |
-          ForEach-Object {
-            $rel = $_.FullName.Substring($src.Length).TrimStart('\')
-            $target = Join-Path $dst $rel
-            New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
-            Copy-Item $_.FullName $target
-          }
-        Get-ChildItem $dst -Recurse -File | ForEach-Object { Write-Host "  staged: $($_.FullName)" }
-
-    - name: Upload generated fonts
-      uses: actions/upload-artifact@v7
-      with:
-        name: generated-fonts
-        path: generated_fonts
-        if-no-files-found: error
+    
     - name: Build UnpackTerrariaTextAsset
       run: |
         cd UnpackTerrariaTextAsset
@@ -136,6 +124,49 @@ jobs:
     - name: Create output directory
       run: |
         New-Item -ItemType Directory -Force -Path "${{ steps.paths.outputs.OUTPUT_DIR }}"
+    
+    - name: Merge data.unity3d parts from repo root
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = "Stop"
+        $expected = 3   # تعداد پارت‌ها
+        $parts = @(Get-ChildItem -Path $env:GITHUB_WORKSPACE -File -Filter "data.unity3d.part*" | Sort-Object Name)
+
+        if ($parts.Count -ne $expected) {
+          Write-Host "::error::باید $expected پارت در ریشه ریپو باشد، ولی $($parts.Count) پیدا شد"
+          exit 1
+        }
+        for ($i = 0; $i -lt $expected; $i++) {
+          $name = "data.unity3d.part{0:D3}" -f ($i + 1)
+          if ($parts[$i].Name -ne $name) {
+            Write-Host "::error::پارت $name پیدا نشد"
+            exit 1
+          }
+        }
+
+        $bundlePath = "${{ steps.paths.outputs.BUNDLE_PATH }}"
+        New-Item -ItemType Directory -Force -Path (Split-Path $bundlePath) | Out-Null
+
+        # چسباندن باینری پارت‌ها به ترتیب
+        $out = [System.IO.File]::Create($bundlePath)
+        try {
+          foreach ($p in $parts) {
+            Write-Host "افزودن $($p.Name) ($($p.Length) bytes)"
+            $in = [System.IO.File]::OpenRead($p.FullName)
+            try { $in.CopyTo($out) } finally { $in.Dispose() }
+          }
+        } finally { $out.Dispose() }
+
+        # بررسی امضای فایل Unity
+        $fs = [System.IO.File]::OpenRead($bundlePath)
+        $buf = [byte[]]::new(7)
+        [void]$fs.Read($buf, 0, 7)
+        $fs.Dispose()
+        if ([System.Text.Encoding]::ASCII.GetString($buf) -ne "UnityFS") {
+          Write-Host "::error::فایل ادغام‌شده یک بسته معتبر UnityFS نیست"
+          exit 1
+        }
+        Write-Host "ساخته شد: $bundlePath ($((Get-Item $bundlePath).Length) bytes)"
     
     - name: Localize and replace fonts
       run: |
